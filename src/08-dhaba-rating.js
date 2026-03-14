@@ -45,17 +45,85 @@
  *   // => [{ rating: 5 }, { rating: 3 }]
  */
 export function createFilter(field, operator, value) {
-  // Your code here
+  const validOperators = [">", "<", ">=", "<=", "==="];
+   if (!validOperators.includes(operator)) {
+    return function () {
+      return false;
+    };
+  }
+  return function (obj){
+    const fieldValue = obj[field];
+     switch (operator) {
+      case ">":
+        return fieldValue > value;
+
+      case "<":
+        return fieldValue < value;
+
+      case ">=":
+        return fieldValue >= value;
+
+      case "<=":
+        return fieldValue <= value;
+
+      case "===":
+        return fieldValue === value;
+
+      default:
+        return false;
+    }
+  };
 }
 
 export function createSorter(field, order = "asc") {
-  // Your code here
+
+  return function (a,b) {
+    const valA = a[field];
+    const valB = b[field];
+
+    let result;
+
+    if (typeof valA === "string" && typeof valB === "string") {
+      result = valA.localeCompare(valB);
+    } else {
+      result = valA - valB;
+    }
+
+    return order === "desc" ? -result : result;
+  };
 }
 
 export function createMapper(fields) {
-  // Your code here
+  if (!Array.isArray(fields)) {
+      return function () {
+        return {};
+      };
+    }
+  
+    return function (obj) {
+      const result = {};
+  
+      for (const field of fields) {
+        if (field in obj) {
+          result[field] = obj[field];
+        }
+      }
+  
+      return result;
+    };
+  
 }
 
 export function applyOperations(data, ...operations) {
-  // Your code here
+  if (!Array.isArray(data)) return [];
+  
+    let result = data;
+  
+    for (const op of operations) {
+      if (typeof op === "function") {
+        result = op(result);
+      }
+    }
+  
+    return result;
 }

@@ -40,13 +40,75 @@
  *   // => { totalCustomers: 3, totalRevenue: 7200, mealBreakdown: { veg: 2, nonveg: 1 } }
  */
 export function createTiffinPlan({ name, mealType = "veg", days = 30 } = {}) {
-  // Your code here
+  
+  if(typeof name !== "string" || name ==="" ) return null;
+  if(mealType !== "veg" && mealType !== "nonveg"&& mealType !== "jain") return null;
+  
+   const rates = {
+  veg: 80,
+  nonveg: 120
+};
+let dailyRate = rates[mealType] || 90;
+
+  const totalCost = dailyRate * days;
+
+  return {
+    name,
+    mealType,
+    days,
+    dailyRate,
+    totalCost
+  };
+
 }
 
 export function combinePlans(...plans) {
-  // Your code here
+
+ if( plans.length === 0) return null;
+
+  const totalCustomers =plans.length;
+
+  const totalRevenue = plans.reduce(
+    (total , plan) =>
+     total + plan.totalCost,0
+    );
+
+    const mealBreakdown = {
+    veg: 0,
+    nonveg: 0,
+    jain: 0
+  };
+
+  plans.forEach(
+    plan =>{
+      if(mealBreakdown[plan.mealType] !== undefined){
+        mealBreakdown[plan.mealType]++;
+      }
+    });
+
+ return{
+     totalCustomers, totalRevenue, mealBreakdown
+  };
 }
 
 export function applyAddons(plan, ...addons) {
-  // Your code here
+
+  if(plan === null) return null;
+
+  const addonPrice = addons.reduce(
+    (sum, addon) => 
+      sum + addon.price, 0
+  );
+
+  const newDailyRate = plan.dailyRate + addonPrice;
+  
+  const newTotalCost = newDailyRate * plan.days;
+
+  return {
+    ...plan,
+    dailyRate: newDailyRate,
+    totalCost: newTotalCost,
+    addonNames: addons.map(addon => addon.name)
+  };
+
 }

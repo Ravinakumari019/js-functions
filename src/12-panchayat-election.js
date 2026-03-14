@@ -64,17 +64,141 @@
  *   // => "voted!"
  */
 export function createElection(candidates) {
-  // Your code here
+   if (!Array.isArray(candidates)) candidates = [];
+  
+    const registeredVoters = new Set();
+    const votedVoters = new Set();
+    const votes = {};
+  
+    for (const c of candidates) {
+      votes[c.id] = 0;
+    }
+  
+    function registerVoter(voter) {
+      if (
+        !voter ||
+        typeof voter.id !== "string" ||
+        typeof voter.name !== "string" ||
+        typeof voter.age !== "number" ||
+        voter.age < 18 ||
+        registeredVoters.has(voter.id)
+      ) {
+        return false;
+      }
+  
+      registeredVoters.add(voter.id);
+      return true;
+    }
+  
+    function castVote(voterId, candidateId, onSuccess, onError) {
+      if (!registeredVoters.has(voterId)) {
+        return typeof onError === "function"
+          ? onError("voter not registered")
+          : undefined;
+      }
+  
+      const candidate = candidates.find(c => c.id === candidateId);
+  
+      if (!candidate) {
+        return typeof onError === "function"
+          ? onError("candidate not found")
+          : undefined;
+      }
+  
+      if (votedVoters.has(voterId)) {
+        return typeof onError === "function"
+          ? onError("already voted")
+          : undefined;
+      }
+  
+      votedVoters.add(voterId);
+      votes[candidateId] = (votes[candidateId] || 0) + 1;
+  
+      return typeof onSuccess === "function"
+        ? onSuccess({ voterId, candidateId })
+        : undefined;
+    }
+  
+    function getResults(sortFn) {
+      let results = candidates.map(c => ({
+        id: c.id,
+        name: c.name,
+        party: c.party,
+        votes: votes[c.id] || 0
+      }));
+  
+      if (typeof sortFn === "function") {
+        results.sort(sortFn);
+      } else {
+        results.sort((a, b) => b.votes - a.votes);
+      }
+  
+      return results;
+    }
+  
+    function getWinner() {
+      const results = getResults();
+  
+      if (results.length === 0 || results[0].votes === 0) {
+        return null;
+      }
+  
+      return results[0];
+    }
+  
+    return {
+      registerVoter,
+      castVote,
+      getResults,
+      getWinner
+    };
 }
 
 export function createVoteValidator(rules) {
-  // Your code here
+  return function (voter) {
+      if (!voter || typeof voter !== "object") {
+        return { valid: false, reason: "invalid voter" };
+      }
+  
+      const required = rules?.requiredFields || [];
+  
+      for (const field of required) {
+        if (!(field in voter)) {
+          return { valid: false, reason: `missing ${field}` };
+        }
+      }
+  
+      if (typeof voter.age !== "number" || voter.age < (rules?.minAge || 18)) {
+        return { valid: false, reason: "age requirement not met" };
+      }
+  
+      return { valid: true };
+    };
 }
 
 export function countVotesInRegions(regionTree) {
-  // Your code here
+  if (!regionTree || typeof regionTree !== "object") return 0;
+  
+    let total = regionTree.votes || 0;
+  
+    if (Array.isArray(regionTree.subRegions)) {
+      for (const region of regionTree.subRegions) {
+        total += countVotesInRegions(region);
+      }
+    }
+  
+    return total;
+  
 }
 
 export function tallyPure(currentTally, candidateId) {
-  // Your code here
+    if (!currentTally || typeof currentTally !== "object") {
+      return { [candidateId]: 1 };
+    }
+  
+    return {
+      ...currentTally,
+      [candidateId]: (currentTally[candidateId] || 0) + 1
+    };
+  
 }
